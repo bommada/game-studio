@@ -22,9 +22,11 @@ let running = false;
 let paused = false;
 let score = 0;
 let best = Number(localStorage.getItem('sky-sprint-best') || 0);
+let frame = 0;
 let obstacleTimer = 0;
 let stars = [];
 let obstacles = [];
+let birds = [];
 let player = {
   x: 90,
   y: 276,
@@ -32,6 +34,7 @@ let player = {
   width: 54,
   height: 54,
   jumping: false,
+  crouching: false,
   groundY: 276,
   color: '#6ee7b7',
 };
@@ -49,9 +52,11 @@ function resetGame() {
   obstacleTimer = 0;
   stars = [];
   obstacles = [];
+  birds = [];
   player.y = player.groundY;
   player.vy = 0;
   player.jumping = false;
+  player.crouching = false;
   scoreEl.textContent = '0';
   bestEl.textContent = String(best);
 }
@@ -87,8 +92,27 @@ function togglePause() {
 }
 
 function spawnObstacle() {
-  const height = 52 + Math.random() * 42;
-  obstacles.push({ x: canvas.width + 20, y: GROUND_Y - height, width: 28, height, color: '#fb7185' });
+  const type = Math.random() > 0.45 ? 'cactus' : 'thorn';
+  const height = type === 'cactus' ? 62 + Math.random() * 28 : 44 + Math.random() * 18;
+  obstacles.push({
+    x: canvas.width + 20,
+    y: GROUND_Y - height,
+    width: type === 'cactus' ? 26 : 18,
+    height,
+    kind: type,
+    color: type === 'cactus' ? '#4ade80' : '#86efac',
+  });
+}
+
+function spawnBird() {
+  const lowBird = Math.random() > 0.45;
+  birds.push({
+    x: canvas.width + 30,
+    y: lowBird ? 170 + Math.random() * 40 : 70 + Math.random() * 45,
+    size: 12 + Math.random() * 6,
+    phase: Math.random() * Math.PI * 2,
+    kind: lowBird ? 'dodge' : 'stay',
+  });
 }
 
 function spawnStar() {
@@ -99,6 +123,7 @@ function update() {
   if (!running || paused) return;
 
   const config = DIFFICULTIES[mode];
+  frame += 1;
 
   player.vy += 0.52;
   player.y += player.vy;
@@ -118,6 +143,10 @@ function update() {
     spawnStar();
   }
 
+  if (Math.random() < (mode === 'hard' ? 0.035 : mode === 'medium' ? 0.025 : 0.015)) {
+    spawnBird();
+  }
+
   obstacles.forEach((obs) => {
     obs.x -= config.speed;
     const hit =
@@ -126,6 +155,20 @@ function update() {
       player.y + player.height > obs.y &&
       player.y < obs.y + obs.height;
     if (hit) {
+      updateBest();
+      running = false;
+      startBtn.textContent = 'Start Game';
+    }
+  });
+
+  birds.forEach((bird) => {
+    bird.x -= config.speed + 1.2;
+    bird.y += Math.sin(frame / 10 + bird.phase) * 0.25;
+
+    const lowBirdHit = bird.kind === 'dodge' && bird.x < player.x + player.width && bird.x + bird.size > player.x && bird.y + bird.size > player.y && bird.y < player.y + player.height && !player.jumping;
+    const highBirdHit = bird.kind === 'stay' && bird.x < player.x + player.width && bird.x + bird.size > player.x && bird.y + bird.size > player.y && bird.y < player.y + player.height && player.vy < 0;
+
+    if (lowBirdHit || highBirdHit) {
       updateBest();
       running = false;
       startBtn.textContent = 'Start Game';
@@ -142,6 +185,7 @@ function update() {
   });
 
   obstacles = obstacles.filter((obs) => obs.x + obs.width > -20);
+  birds = birds.filter((bird) => bird.x + bird.size > -20);
   stars = stars.filter((star) => star.x + star.size > -20);
 
   if (running) {
@@ -175,37 +219,34 @@ function drawGround() {
 
 function drawPlayer() {
   const x = player.x;
-  const y = player.y;
+  const y = player.y + (player.crouching ? 18 : 0);
+  const h = player.crouching ? 36 : 54;
 
   ctx.save();
-  ctx.fillStyle = '#7dd3fc';
-  ctx.beginPath();
-  ctx.moveTo(x + 12, y + 10);
-  ctx.lineTo(x + 42, y + 10);
-  ctx.lineTo(x + 48, y + 20);
-  ctx.lineTo(x + 32, y + 24);
-  ctx.lineTo(x + 12, y + 18);
-  ctx.closePath();
-  ctx.fill();
+  ctx.fillStyle = '#3b82f6';
+  ctx.fillRect(x + 6, y + 8, 26, h - 18);
+  ctx.fillRect(x + 18, y + 2, 20, 14);
+  ctx.fillRect(x + 26, y + 16, 18, 10);
 
-  ctx.fillStyle = '#34d399';
-  ctx.fillRect(x + 8, y + 18, 28, 18);
-  ctx.fillRect(x + 20, y + 8, 18, 14);
+  ctx.fillStyle = '#166534';
+  ctx.fillRect(x + 10, y + 20, 18, h - 34);
+  ctx.fillRect(x + 24, y + 18, 10, 8);
 
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(x + 32, y + 12, 6, 6);
-  ctx.fillRect(x + 39, y + 16, 4, 4);
+  ctx.fillStyle = '#1f2937';
+  ctx.fillRect(x + 8, y + 10, 6, 6);
+  ctx.fillRect(x + 14, y + 10, 6, 6);
+  ctx.fillRect(x + 24, y + 8, 6, 6);
 
   ctx.fillStyle = '#f8fafc';
-  ctx.fillRect(x + 12, y + 28, 6, 18);
-  ctx.fillRect(x + 22, y + 28, 6, 18);
-  ctx.fillRect(x + 34, y + 28, 6, 18);
+  ctx.fillRect(x + 4, y + 26, 6, 12);
+  ctx.fillRect(x + 14, y + 26, 6, 12);
+  ctx.fillRect(x + 24, y + 26, 6, 12);
 
   ctx.fillStyle = '#fb7185';
   ctx.beginPath();
-  ctx.moveTo(x + 40, y + 22);
-  ctx.lineTo(x + 56, y + 14);
-  ctx.lineTo(x + 56, y + 28);
+  ctx.moveTo(x + 36, y + 18);
+  ctx.lineTo(x + 54, y + 12);
+  ctx.lineTo(x + 54, y + 26);
   ctx.closePath();
   ctx.fill();
 
@@ -214,8 +255,54 @@ function drawPlayer() {
 
 function drawObstacles() {
   obstacles.forEach((obs) => {
-    ctx.fillStyle = obs.color;
-    ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+    ctx.save();
+    if (obs.kind === 'cactus') {
+      ctx.fillStyle = '#4b7f3a';
+      ctx.fillRect(obs.x, obs.y + 10, obs.width, obs.height - 10);
+      ctx.fillStyle = '#6ee7b7';
+      ctx.fillRect(obs.x + 6, obs.y + 16, 6, obs.height - 18);
+      ctx.fillRect(obs.x + 14, obs.y + 8, 6, obs.height - 12);
+      ctx.fillRect(obs.x + 2, obs.y + 30, 22, 6);
+    } else {
+      ctx.fillStyle = '#86efac';
+      ctx.fillRect(obs.x, obs.y + 2, 4, obs.height - 4);
+      ctx.fillRect(obs.x + 4, obs.y + 8, 10, 6);
+      ctx.fillRect(obs.x + 10, obs.y + 2, 4, obs.height - 4);
+      ctx.fillRect(obs.x + 14, obs.y + 14, 6, 6);
+      ctx.strokeStyle = '#dcfce7';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(obs.x + 2, obs.y + 10);
+      ctx.lineTo(obs.x + 16, obs.y + 2);
+      ctx.moveTo(obs.x + 2, obs.y + 24);
+      ctx.lineTo(obs.x + 18, obs.y + 14);
+      ctx.stroke();
+    }
+    ctx.restore();
+  });
+}
+
+function drawBirds() {
+  birds.forEach((bird) => {
+    ctx.save();
+    ctx.translate(bird.x, bird.y);
+    ctx.fillStyle = '#111827';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, bird.size, bird.size * 0.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(-4, -2, 3, 0, Math.PI * 2);
+    ctx.arc(4, -2, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath();
+    ctx.moveTo(10, -2);
+    ctx.lineTo(18, -6);
+    ctx.lineTo(18, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   });
 }
 
@@ -231,7 +318,7 @@ function drawStars() {
 function drawText() {
   ctx.fillStyle = '#eff6ff';
   ctx.font = '16px Arial';
-  ctx.fillText('Press Space or click to jump', 18, 28);
+  ctx.fillText('Press Space or click to jump • Press Down to crouch', 18, 28);
   if (!running) {
     ctx.fillStyle = 'rgba(255,255,255,0.95)';
     ctx.font = '20px Arial';
@@ -243,6 +330,7 @@ function render() {
   drawSky();
   drawGround();
   drawStars();
+  drawBirds();
   drawObstacles();
   drawPlayer();
   drawText();
@@ -259,6 +347,15 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'Space') {
     event.preventDefault();
     jump();
+  }
+  if (event.code === 'ArrowDown' || event.code === 'KeyS') {
+    player.crouching = true;
+  }
+});
+
+window.addEventListener('keyup', (event) => {
+  if (event.code === 'ArrowDown' || event.code === 'KeyS') {
+    player.crouching = false;
   }
 });
 
