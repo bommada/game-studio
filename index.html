@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sky Sprint</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="page game-shell">
+      <header class="hero compact">
+        <p class="badge">Single game • no backend</p>
+        <h1>Sky Sprint</h1>
+        <p class="subtitle">A simple, elegant runner game with three difficulty levels.</p>
+      </header>
+
+      <section class="panel game-panel">
+        <div class="hud-row">
+          <div class="chip">Score <strong id="score">0</strong></div>
+          <div class="chip">Best <strong id="best">0</strong></div>
+          <div class="chip">Mode <strong id="modeLabel">Easy</strong></div>
+        </div>
+
+        <div class="difficulty-row">
+          <button class="mode-btn active" data-mode="easy" type="button">Easy</button>
+          <button class="mode-btn" data-mode="medium" type="button">Medium</button>
+          <button class="mode-btn" data-mode="hard" type="button">Hard</button>
+        </div>
+
+        <canvas id="gameCanvas" width="900" height="420" aria-label="Sky Sprint game"></canvas>
+
+        <div class="controls-row">
+          <button id="startBtn" class="play-btn" type="button">Start Game</button>
+          <button id="pauseBtn" class="ghost-btn" type="button">Pause</button>
+          <button id="resetBtn" class="ghost-btn" type="button">Reset</button>
+        </div>
+
+        <p class="helper-text">Jump with Space or click the game area. Avoid the blocks and collect stars.</p>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,43 @@
+:root {
+  --surface: #111827;
+  --panel: #172033;
+  --line: #2b3a52;
+  --text: #edf4ff;
+  --muted: #cfd9ee;
+  --accent: #60a5fa;
+  --accent-2: #a78bfa;
+  --good: #4ade80;
+}
+
+* { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: linear-gradient(180deg, #0f172a 0%, #111827 100%);
+  color: var(--text);
+}
+
+.page { max-width: 1100px; margin: 0 auto; padding: 20px 16px 40px; }
+.game-shell { max-width: 1080px; }
+
+.hero { text-align: center; margin-bottom: 14px; }
+.compact h1 { font-size: 2rem; margin: 8px 0 4px; }
+.badge { display: inline-block; padding: 6px 10px; border-radius: 999px; background: rgba(96, 165, 250, 0.12); color: #dbeafe; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.subtitle { color: var(--muted); font-size: 1rem; }
+
+.panel { background: rgba(23, 32, 51, 0.96); border: 1px solid var(--line); border-radius: 24px; padding: 16px; box-shadow: 0 16px 30px rgba(15, 23, 42, 0.35); }
+.game-panel { display: grid; gap: 12px; }
+
+.hud-row, .difficulty-row, .controls-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.hud-row { justify-content: space-between; }
+.chip { background: #0b1220; border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; color: var(--muted); font-size: 0.95rem; }
+.chip strong { color: var(--text); font-size: 1.02rem; }
+
+.mode-btn, .play-btn, .ghost-btn {
+  border: 1px solid var(--line); border-radius: 999px; padding: 9px 12px; background: #0b1220; color: var(--text); cursor: pointer; font-weight: 700;
+}
+.mode-btn.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #08111f; border-color: transparent; }
+.play-btn { background: linear-gradient(135deg, #93c5fd, #c4b5fd); color: #08111f; border-color: transparent; }
+.ghost-btn { background: #0b1220; color: var(--text); }
+
+#gameCanvas { width: 100%; height: auto; display: block; border-radius: 18px; background: linear-gradient(180deg, #172033 0%, #111827 100%); border: 1px solid var(--line); }
+.helper-text { color: var(--muted); font-size: 0.95rem; margin: 0; }
