@@ -15,6 +15,8 @@ const DIFFICULTIES = {
   hard: { speed: 8, obstacleGap: 75, starChance: 0.32 },
 };
 
+const GROUND_Y = 330;
+
 let mode = 'easy';
 let running = false;
 let paused = false;
@@ -23,7 +25,16 @@ let best = Number(localStorage.getItem('sky-sprint-best') || 0);
 let obstacleTimer = 0;
 let stars = [];
 let obstacles = [];
-let player = { x: 90, y: 300, vy: 0, width: 36, height: 42, jumping: false, color: '#a78bfa' };
+let player = {
+  x: 90,
+  y: 276,
+  vy: 0,
+  width: 54,
+  height: 54,
+  jumping: false,
+  groundY: 276,
+  color: '#6ee7b7',
+};
 
 function setMode(nextMode) {
   mode = nextMode;
@@ -38,7 +49,7 @@ function resetGame() {
   obstacleTimer = 0;
   stars = [];
   obstacles = [];
-  player.y = 300;
+  player.y = player.groundY;
   player.vy = 0;
   player.jumping = false;
   scoreEl.textContent = '0';
@@ -57,7 +68,7 @@ function jump() {
   if (!running) startGame();
   if (!running || paused) return;
   if (!player.jumping) {
-    player.vy = -10.5;
+    player.vy = -12.2;
     player.jumping = true;
   }
 }
@@ -76,8 +87,8 @@ function togglePause() {
 }
 
 function spawnObstacle() {
-  const height = 40 + Math.random() * 65;
-  obstacles.push({ x: canvas.width + 20, y: 330 - height, width: 28, height, color: '#fb7185' });
+  const height = 52 + Math.random() * 42;
+  obstacles.push({ x: canvas.width + 20, y: GROUND_Y - height, width: 28, height, color: '#fb7185' });
 }
 
 function spawnStar() {
@@ -89,10 +100,10 @@ function update() {
 
   const config = DIFFICULTIES[mode];
 
-  player.vy += 0.55;
+  player.vy += 0.52;
   player.y += player.vy;
-  if (player.y >= 300) {
-    player.y = 300;
+  if (player.y >= player.groundY) {
+    player.y = player.groundY;
     player.vy = 0;
     player.jumping = false;
   }
@@ -109,7 +120,11 @@ function update() {
 
   obstacles.forEach((obs) => {
     obs.x -= config.speed;
-    const hit = obs.x + obs.width > player.x && obs.x < player.x + player.width && player.y + player.height > 330 - obs.height;
+    const hit =
+      obs.x < player.x + player.width &&
+      obs.x + obs.width > player.x &&
+      player.y + player.height > obs.y &&
+      player.y < obs.y + obs.height;
     if (hit) {
       updateBest();
       running = false;
@@ -153,17 +168,48 @@ function drawSky() {
 
 function drawGround() {
   ctx.fillStyle = '#1f2937';
-  ctx.fillRect(0, 330, canvas.width, 90);
+  ctx.fillRect(0, GROUND_Y, canvas.width, 90);
   ctx.fillStyle = '#4ade80';
-  ctx.fillRect(0, 330, canvas.width, 10);
+  ctx.fillRect(0, GROUND_Y, canvas.width, 10);
 }
 
 function drawPlayer() {
-  ctx.fillStyle = player.color;
-  ctx.fillRect(player.x, player.y, player.width, player.height);
-  ctx.fillStyle = '#eff6ff';
-  ctx.fillRect(player.x + 6, player.y + 8, 8, 8);
-  ctx.fillRect(player.x + 22, player.y + 8, 8, 8);
+  const x = player.x;
+  const y = player.y;
+
+  ctx.save();
+  ctx.fillStyle = '#7dd3fc';
+  ctx.beginPath();
+  ctx.moveTo(x + 12, y + 10);
+  ctx.lineTo(x + 42, y + 10);
+  ctx.lineTo(x + 48, y + 20);
+  ctx.lineTo(x + 32, y + 24);
+  ctx.lineTo(x + 12, y + 18);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#34d399';
+  ctx.fillRect(x + 8, y + 18, 28, 18);
+  ctx.fillRect(x + 20, y + 8, 18, 14);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(x + 32, y + 12, 6, 6);
+  ctx.fillRect(x + 39, y + 16, 4, 4);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(x + 12, y + 28, 6, 18);
+  ctx.fillRect(x + 22, y + 28, 6, 18);
+  ctx.fillRect(x + 34, y + 28, 6, 18);
+
+  ctx.fillStyle = '#fb7185';
+  ctx.beginPath();
+  ctx.moveTo(x + 40, y + 22);
+  ctx.lineTo(x + 56, y + 14);
+  ctx.lineTo(x + 56, y + 28);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
 }
 
 function drawObstacles() {
